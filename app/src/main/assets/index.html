@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:linear-gradient(#0b2f7d,#0d3f9e 55%,#0a235c);--card:#12469e;--line:#6f8fd0;--text:#fff;--dim:#cdd9f5;--nav:#09235e;--red:#c8102e}
+body.dark{--bg:#0b141a;--card:#1f2c34;--line:#2a3942;--text:#e9edef;--dim:#8696a0;--nav:#111b21}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Roboto,sans-serif;color:var(--text);background:var(--bg) fixed;min-height:100vh;padding:20px 18px 130px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+h1{font-size:30px;font-weight:900;text-shadow:0 3px 0 var(--red)}
+.round{width:46px;height:46px;border-radius:50%;background:var(--red);border:2px solid #fff;color:#fff;font-size:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:10px;box-shadow:0 6px 14px #0004}
+.card img,.art{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;display:block;background:#0004}
+.name{font-weight:700;margin:9px 2px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sub{color:var(--dim);font-size:13px;margin:0 2px}
+.empty{text-align:center;color:var(--dim);padding:80px 20px;line-height:1.6}
+.hero img{width:55%;margin:0 auto 14px;aspect-ratio:3/4;object-fit:cover;border-radius:18px;display:block}
+.hero{text-align:center}.hero h2{margin-bottom:6px}
+.row{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.row b{width:30px;text-align:center}.row span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.big{width:100%;padding:17px;border-radius:40px;background:var(--red);border:3px solid #fff;color:#fff;font-size:19px;font-weight:700;box-shadow:0 5px 0 #7d0a1d;margin-top:16px}
+.plain{width:100%;padding:13px;border-radius:30px;background:none;border:2px solid var(--line);color:var(--text);font-size:15px;margin-top:14px}
+input{width:100%;padding:17px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:16px;outline:none}
+input::placeholder{color:var(--dim)}
+#prog{margin-top:22px;text-align:center;color:var(--dim)}
+.bar{height:10px;border-radius:8px;background:#0005;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:#3ddc97}
+footer{text-align:center;font-size:12px;color:var(--dim);margin-top:30px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--nav);border-top:1px solid var(--line);padding:8px}
+nav button{flex:1;background:none;border:0;color:var(--dim);font-size:13px;padding:6px;border-radius:30px}
+nav button b{display:block;font-size:24px}nav button.on{color:#fff;background:var(--red)}
+.hide{display:none}
+</style></head><body>
+<header><h1 id="title">Your Library</h1><button class="round" id="moon" onclick="toggle()">☾</button></header>
+<main id="home"></main>
+<main id="down" class="hide">
+  <input id="link" placeholder="Paste TikTok playlist link" inputmode="url">
+  <button class="plain" onclick="paste()">Paste from clipboard</button>
+  <button class="big" id="go" onclick="go()">Download</button>
+  <div id="prog"></div>
+</main>
+<footer>© 2026 DHANKUTEY™ · Made by Dhankutey</footer>
+<nav><button id="tHome" onclick="tab('home')"><b>⌂</b>Home</button><button id="tDown" onclick="tab('down')"><b>⤓</b>Downloader</button></nav>
+<script>
+const $ = id => document.getElementById(id);
+let open = null, page = 'home', last = '';
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const lib = () => JSON.parse(App.library());
+const img = p => `<img src="https://app.local/cover/${esc(p.id)}" onerror="this.removeAttribute('src')">`;
+const count = p => p.videos.filter(v => v.uri).length + ' / ' + p.videos.length + ' videos';
+function setTheme(d) { document.body.classList.toggle('dark', d); $('moon').textContent = d ? '☀' : '☾'; localStorage.dark = d ? 1 : 0; App.theme(d); }
+function toggle() { setTheme(!document.body.classList.contains('dark')); }
+function tab(t) {
+  page = t; open = null;
+  $('home').classList.toggle('hide', t !== 'home'); $('down').classList.toggle('hide', t !== 'down');
+  $('tHome').className = t === 'home' ? 'on' : ''; $('tDown').className = t === 'down' ? 'on' : '';
+  render(); scrollTo(0, 0);
+}
+function render() {
+  const all = lib(), p = all.find(x => x.id === open);
+  $('title').textContent = page === 'down' ? 'Downloader' : 'Your Library';
+  if (!p) {
+    $('home').innerHTML = all.length ? '<div class="grid">' + all.map(p =>
+      `<div class="card" onclick="openList('${esc(p.id)}')">${img(p)}<div class="name">${esc(p.title)}</div><div class="sub">${count(p)}</div></div>`).join('') + '</div>'
+      : '<div class="empty">No playlists yet.<br>Tap Downloader and paste a link.</div>';
+    return;
+  }
+  $('home').innerHTML = `<button class="plain" onclick="closeList()">← Library</button><br><br><div class="hero">${img(p)}<h2>${esc(p.title)}</h2><div class="sub">${count(p)}</div></div>`
+    + `<button class="big" onclick="App.play('${esc(p.id)}','')">▶ Play all</button>`
+    + p.videos.map((v, i) => `<div class="row" onclick="${v.uri ? `App.play('${esc(p.id)}','${esc(v.id)}')` : ''}"><b>${i + 1}</b><span>${esc(v.title)}</span>${v.uri ? '▶' : '…'}</div>`).join('')
+    + `<button class="plain" onclick="App.resume('${esc(p.id)}')">Download missing videos</button><button class="plain" onclick="App.delete('${esc(p.id)}')">Delete playlist</button>`;
+}
+function openList(id) { open = id; render(); scrollTo(0, 0); }
+function closeList() { open = null; render(); }
+function goBack() { if (open) { closeList(); return true; } if (page === 'down') { tab('home'); return true; } return false; }
+function paste() { $('link').value = App.clipboard(); }
+function go() {
+  const m = $('link').value.match(/https:\/\/\S*tiktok\.com\/\S+/);
+  if (!m) return onError('Please paste a TikTok link.');
+  $('go').disabled = true; $('prog').textContent = 'Reading playlist…'; App.download(m[0]);
+}
+function onError(m) { $('go').disabled = false; $('prog').textContent = m; }
+function onStarted() { $('go').disabled = false; $('link').value = ''; $('prog').textContent = 'Starting download…'; }
+function onShared(t) { tab('down'); $('link').value = t; go(); }
+setInterval(() => {
+  const raw = App.status(); if (raw === last) return; last = raw;
+  const s = JSON.parse(raw); if (!s.id) return;
+  const pct = s.total ? Math.round(100 * (s.done ? s.total : s.n - 1) / s.total) : 0;
+  $('prog').innerHTML = (s.done ? (s.failed ? `Finished. ${s.failed} failed: open the playlist to retry.` : 'All videos saved ✓') : `Downloading ${s.n} of ${s.total}`) + `<div class="bar"><i style="width:${pct}%"></i></div>`;
+  if (page === 'home') render();
+}, 800);
+setTheme(localStorage.dark === '1'); tab('home');
+</script></body></html>
